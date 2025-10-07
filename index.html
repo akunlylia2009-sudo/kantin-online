@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kulineria Smanida</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .modal {
+            background-color: rgba(0, 0, 0, 0.5);
+            transition: opacity 0.3s ease-in-out;
+        }
+        .modal-content {
+            transition: transform 0.3s ease-in-out;
+        }
+        .modal.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .modal.hidden .modal-content {
+            transform: scale(0.95) translateY(10px);
+        }
+        .cart-item-count {
+            top: -10px;
+            right: -10px;
+            min-width: 24px;
+            height: 24px;
+            font-size: 0.8rem;
+            line-height: 24px;
+            transition: transform 0.2s ease-out;
+        }
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+            transform: translate3d(0, 0, 0);
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <!-- Login Screen -->
+    <div id="login-screen" class="w-full max-w-md">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 text-center">
+            <div class="flex justify-center items-center gap-3">
+                <svg class="w-10 h-10 text-indigo-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M11.9999 10.8284L14.8283 8L16.2425 9.41421L13.4141 12.2426L16.2425 15.071L14.8283 16.4852L11.9999 13.6568L9.17146 16.4852L7.75725 15.071L10.5857 12.2426L7.75725 9.41421L9.17146 8L11.9999 10.8284ZM11.9999 21C17.5227 21 21.9999 16.5228 21.9999 11C21.9999 5.47715 17.5227 1 11.9999 1C6.47705 1 1.99991 5.47715 1.99991 11C1.99991 16.5228 6.47705 21 11.9999 21Z"></path></svg>
+                <h1 class="text-4xl font-extrabold text-indigo-600">Kulineria Smanida</h1>
+            </div>
+            <p class="text-gray-500 mt-4 mb-8">hallo!! sobat smanida, kamu lapar? ayo pesan makananmu disini..</p>
+            <div class="space-y-4">
+                <button data-role="superAdmin" class="login-role-btn w-full py-3 rounded-xl font-semibold text-white bg-red-600 hover:bg-red-700 transition-all">Masuk sebagai Admin Pengelola</button>
+                <button data-role="penjual" class="login-role-btn w-full py-3 rounded-xl font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all">Masuk sebagai Penjual</button>
+                <button data-role="pembeli" class="login-role-btn w-full py-3 rounded-xl font-semibold text-indigo-600 bg-indigo-100 hover:bg-indigo-200 transition-all">Masuk sebagai Pembeli</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div id="app-container" class="hidden container mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden">
+        <div class="p-6 md:p-8">
+            <header class="text-center mb-8 relative">
+                <div class="flex justify-center items-center gap-3">
+                    <h1 class="text-4xl font-extrabold text-indigo-600">Kulineria Smanida</h1>
+                </div>
+                <p class="text-gray-500 mt-2"><span id="user-role-display" class="font-bold"></span></p>
+                <button id="logout-btn" class="absolute top-0 right-0 py-2 px-4 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all">Logout</button>
+            </header>
+            <main>
+                <!-- Admin Pengelola Section -->
+                <section id="super-admin-section" class="hidden">
+                    <h2 class="text-2xl font-bold text-gray-700 mb-4">Pengelola Akun Kantin</h2>
+                    <div class="bg-gray-50 p-4 rounded-xl mb-6">
+                        <h3 class="font-semibold text-xl text-indigo-600 mb-2">Tambah Pengguna Baru</h3>
+                        <form id="add-user-form" class="flex gap-2 flex-col sm:flex-row">
+                            <input type="text" id="new-user-id" required placeholder="ID Pengguna (e.g., budi)" class="flex-grow px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            <select id="new-user-role" required class="px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="penjual">Penjual</option>
+                                <option value="pembeli">Pembeli</option>
+                            </select>
+                            <button type="submit" class="py-2 px-4 bg-green-500 text-white font-semibold rounded-lg hover:bg-green-600 transition-all">Tambah</button>
+                        </form>
+                    </div>
+
+                    <h3 class="font-semibold text-xl text-gray-700 mb-3">Daftar Pengguna Aktif</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full bg-white rounded-xl shadow-md">
+                            <thead>
+                                <tr class="bg-indigo-100 text-indigo-800">
+                                    <th class="py-2 px-4 text-left">ID Pengguna</th>
+                                    <th class="py-2 px-4 text-left">Peran</th>
+                                    <th class="py-2 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-list-body">
+                                <!-- User rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                
+                <!-- Penjual/Pembeli Section -->
+                <section id="kantin-section">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-2xl font-bold text-gray-700">Menu Hari Ini</h2>
+                        <div id="admin-controls" class="hidden">
+                            <button id="add-menu-btn" class="py-2 px-4 bg-green-500 text-white font-semibold rounded-lg hover:bg-green-600 transition-all">+ Tambah Menu</button>
+                        </div>
+                        <div id="cart-icon-wrapper" class="relative hidden">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8 text-indigo-600 cursor-pointer"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.536 0 2.891-1.286 3.142-2.822l.198-.946A3 3 0 0 0 19.141 8.25H7.5m9 6.75a3 3 0 0 1-3 3m3-3m-15.75-3.5h15.75" /></svg>
+                            <span id="cart-count" class="cart-item-count absolute bg-red-500 text-white rounded-full flex items-center justify-center font-bold transform scale-0">0</span>
+                        </div>
+                    </div>
+                    <div id="menu-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Password/Login Modal -->
+    <div id="password-modal" class="modal fixed inset-0 flex items-center justify-center p-4 hidden">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+            <form id="password-form" class="p-6">
+                <h3 id="password-modal-title" class="text-2xl font-bold text-indigo-600 mb-4 text-center">Masukkan ID dan Kata Sandi</h3>
+                <input type="hidden" id="login-role">
+                <div id="user-id-input-group" class="mb-4 hidden">
+                    <label for="user-id-input" class="block text-sm font-medium text-gray-700 text-left">ID Pengguna</label>
+                    <input type="text" id="user-id-input" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" placeholder="ID Pengguna">
+                </div>
+                <div>
+                    <label for="password-input" class="block text-sm font-medium text-gray-700 text-left">Kata Sandi</label>
+                    <input type="password" id="password-input" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" placeholder="Kata Sandi">
+                </div>
+                <p id="password-error" class="text-red-500 text-sm mt-2 text-center hidden">ID atau Kata Sandi salah!</p>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" id="cancel-password-btn" class="py-2 px-4 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Batal</button>
+                    <button type="submit" class="py-2 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Masuk</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Payment Success Modal -->
+    <div id="payment-modal" class="modal fixed inset-0 flex items-center justify-center p-4 hidden"><div class="modal-content bg-white rounded-2xl shadow-2xl p-6 md:p-8 w-full max-w-sm text-center"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-20 h-20 text-green-500 mx-auto mb-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg><h3 class="text-2xl font-bold mb-2">Pemesanan Berhasil!</h3><p class="text-gray-500 mb-6">Pesanan Anda sedang diproses.</p><button id="close-modal-btn" class="w-full py-3 px-4 rounded-xl font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all">Tutup</button></div></div>
+    
+    <!-- Cart Modal -->
+    <div id="cart-modal" class="modal fixed inset-0 flex items-center justify-center p-4 hidden"><div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-lg flex flex-col"><div class="p-6 border-b flex justify-between items-center"><h3 class="text-2xl font-bold text-indigo-600">Keranjang Belanja</h3><button id="close-cart-btn" class="text-gray-400 hover:text-gray-600"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-7 h-7"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg></button></div><div id="cart-body" class="p-6 flex-grow overflow-y-auto" style="max-height: 50vh;"><div id="cart-items-container"></div><div id="empty-cart-message" class="hidden text-center py-10"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-16 h-16 text-gray-300 mx-auto mb-4"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.536 0 2.891-1.286 3.142-2.822l.198-.946A3 3 0 0 0 19.141 8.25H7.5" /></svg><p class="text-gray-500 font-semibold">Keranjang Anda kosong.</p></div></div><div id="cart-summary" class="p-6 border-t bg-gray-50 rounded-b-2xl"><div class="flex justify-between items-center text-xl font-bold mb-4"><span>Total:</span><span id="cart-total" class="text-indigo-600">Rp 0</span></div><button id="checkout-btn" class="w-full py-3 rounded-xl font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-all flex items-center justify-center gap-2 disabled:bg-indigo-400"><span id="checkout-btn-text">Bayar Sekarang</span><svg id="checkout-spinner" class="animate-spin h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></button></div></div></div>
+    
+    <!-- Penjual Menu Admin Modal -->
+    <div id="admin-modal" class="modal fixed inset-0 flex items-center justify-center p-4 hidden"><div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-md"><form id="admin-form" class="p-6"><h3 id="admin-modal-title" class="text-2xl font-bold text-indigo-600 mb-6">Tambah Menu Baru</h3><input type="hidden" id="menu-id"><div class="space-y-4"><div><label for="menu-name" class="block text-sm font-medium text-gray-700">Nama Menu</label><input type="text" id="menu-name" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="menu-price" class="block text-sm font-medium text-gray-700">Harga</label><input type="number" id="menu-price" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div><div><label for="menu-img" class="block text-sm font-medium text-gray-700">URL Gambar</label><input type="text" id="menu-img" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"></div></div><div class="mt-6 flex justify-end gap-3"><button type="button" id="cancel-admin-form-btn" class="py-2 px-4 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Batal</button><button type="submit" class="py-2 px-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Simpan</button></div></form></div></div>
+
+    <!-- QRIS Payment Modal -->
+    <div id="qris-modal" class="modal fixed inset-0 flex items-center justify-center p-4 hidden">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-sm text-center">
+            <div class="p-6 border-b">
+                <h3 class="text-2xl font-bold text-indigo-600">Pembayaran QRIS</h3>
+            </div>
+            <div class="p-6">
+                <p class="text-gray-600 mb-4">Silakan pindai kode QR di bawah ini untuk membayar.</p>
+                <!-- Image placeholder for QRIS code -->
+                <img src="https://placehold.co/250x250/ffffff/000000?text=SCAN+QRIS" alt="QRIS Code" class="mx-auto rounded-lg shadow-md">
+                <div class="mt-6 bg-indigo-50 p-4 rounded-lg">
+                    <p class="text-sm text-gray-500">Total Pembayaran</p>
+                    <p id="qris-total" class="text-3xl font-bold text-indigo-700">Rp 0</p>
+                </div>
+            </div>
+            <div class="p-6 bg-gray-50 rounded-b-2xl grid grid-cols-2 gap-3">
+                 <button id="cancel-qris-btn" class="w-full py-3 rounded-xl font-semibold text-gray-700 bg-gray-200 hover:bg-gray-300 transition-all">Batal</button>
+                <button id="confirm-payment-btn" class="w-full py-3 rounded-xl font-semibold text-white bg-green-500 hover:bg-green-600 transition-all">Saya Sudah Bayar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- STATE & CONFIG ---
+            let currentUser = null; // Can be 'superAdmin', 'penjual', or 'pembeli'
+            let currentUserId = null; // User ID for 'penjual' and 'pembeli'
+            let cart = {};
+            let menu = JSON.parse(localStorage.getItem('kantinMenu')) || [
+                { id: 1, name: 'Nasi Goreng Spesial', price: 15000, img: 'https://placehold.co/300x200/e0e7ff/4338ca?text=Nasi+Goreng' },
+                { id: 2, name: 'Ayam Geprek Sambal Matah', price: 18000, img: 'https://placehold.co/300x200/ede9fe/7c3aed?text=Ayam+Geprek' },
+                { id: 3, name: 'Mie Ayam Bakso', price: 17000, img: 'https://placehold.co/300x200/e0e7ff/4338ca?text=Mie+Ayam' },
+                { id: 4, name: 'Soto Ayam Lamongan', price: 14000, img: 'https://placehold.co/300x200/ede9fe/7c3aed?text=Soto+Ayam' },
+            ];
+
+            // Default Admin Pengelola (fixed password)
+            const SUPER_ADMIN_PASSWORD = 'superadmin123'; 
+
+            // Initialize allowed users if not present in localStorage
+            let allowedUsers = JSON.parse(localStorage.getItem('allowedUsers')) || {
+                // Format: { 'user_id': 'role' }
+                'kantinsatria': 'penjual',
+                'siswabaru': 'pembeli',
+                'siswalama': 'pembeli',
+            };
+            
+            // --- DOM ELEMENTS ---
+            const loginScreen = document.getElementById('login-screen');
+            const appContainer = document.getElementById('app-container');
+            const menuList = document.getElementById('menu-list');
+            const cartIconWrapper = document.getElementById('cart-icon-wrapper');
+            const adminControls = document.getElementById('admin-controls');
+            const cartCount = document.getElementById('cart-count');
+            const cartModal = document.getElementById('cart-modal');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            const cartItemsContainer = document.getElementById('cart-items-container');
+            const cartTotalElement = document.getElementById('cart-total');
+            const checkoutBtn = document.getElementById('checkout-btn');
+            const paymentModal = document.getElementById('payment-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const emptyCartMessage = document.getElementById('empty-cart-message');
+            const cartSummary = document.getElementById('cart-summary');
+            const adminModal = document.getElementById('admin-modal');
+            const adminForm = document.getElementById('admin-form');
+            const passwordModal = document.getElementById('password-modal');
+            const passwordForm = document.getElementById('password-form');
+            const passwordInput = document.getElementById('password-input');
+            const passwordError = document.getElementById('password-error');
+            const userIdInputGroup = document.getElementById('user-id-input-group');
+            const userIdInput = document.getElementById('user-id-input');
+            const userRoleDisplay = document.getElementById('user-role-display');
+            const superAdminSection = document.getElementById('super-admin-section');
+            const kantinSection = document.getElementById('kantin-section');
+            const addUserForm = document.getElementById('add-user-form');
+            const userListBody = document.getElementById('user-list-body');
+            const qrisModal = document.getElementById('qris-modal');
+            const qrisTotal = document.getElementById('qris-total');
+            const confirmPaymentBtn = document.getElementById('confirm-payment-btn');
+            const cancelQrisBtn = document.getElementById('cancel-qris-btn');
+            
+            // --- STORAGE & HELPER FUNCTIONS ---
+            const saveMenu = () => localStorage.setItem('kantinMenu', JSON.stringify(menu));
+            const saveAllowedUsers = () => localStorage.setItem('allowedUsers', JSON.stringify(allowedUsers));
+
+            const showModal = (modalElement) => modalElement.classList.remove('hidden');
+            const hideModal = (modalElement) => modalElement.classList.add('hidden');
+            const formatCurrency = (amount) => `Rp ${amount.toLocaleString('id-ID')}`;
+            const showScreen = (screenName) => {
+                loginScreen.classList.add('hidden');
+                appContainer.classList.add('hidden');
+                document.getElementById(screenName).classList.remove('hidden');
+            };
+
+            // --- USER MANAGEMENT FUNCTIONS (ADMIN ONLY) ---
+            const renderUserList = () => {
+                userListBody.innerHTML = Object.entries(allowedUsers).map(([id, role]) => `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="py-3 px-4">${id}</td>
+                        <td class="py-3 px-4 capitalize">${role}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button class="delete-user-btn text-red-500 hover:text-red-700 font-semibold text-sm" data-id="${id}">Hapus</button>
+                        </td>
+                    </tr>
+                `).join('');
+            };
+
+            const deleteUser = (id) => {
+                if (Object.keys(allowedUsers).length <= 1) {
+                    // Custom non-alert message for user
+                    alert('Tidak bisa menghapus pengguna terakhir.');
+                    return;
+                }
+                delete allowedUsers[id];
+                saveAllowedUsers();
+                renderUserList();
+            };
+
+            // --- LOGIN/LOGOUT & UI SETUP ---
+            const setupUIForRole = (role) => {
+                // Show role in header
+                userRoleDisplay.textContent = `Masuk sebagai ${role === 'superAdmin' ? 'Admin Pengelola' : role.charAt(0).toUpperCase() + role.slice(1)}: ${currentUserId || ''}`;
+                
+                // Toggle sections
+                superAdminSection.classList.toggle('hidden', role !== 'superAdmin');
+                kantinSection.classList.toggle('hidden', role === 'superAdmin');
+                
+                // Toggle controls based on role
+                cartIconWrapper.classList.toggle('hidden', role !== 'pembeli');
+                adminControls.classList.toggle('hidden', role !== 'penjual');
+
+                if (role === 'superAdmin') {
+                    renderUserList();
+                } else {
+                    renderMenu(role);
+                }
+            };
+
+            const login = (role, id = null) => {
+                currentUser = role;
+                currentUserId = id;
+                showScreen('app-container');
+                setupUIForRole(role);
+            };
+            
+            const logout = () => {
+                currentUser = null;
+                currentUserId = null;
+                cart = {};
+                updateCartSummary();
+                showScreen('login-screen');
+            };
+
+            // --- KANTIN MENU/CART FUNCTIONS (PENJUAL/PEMBELI) ---
+            const renderMenu = (role) => {
+                menuList.innerHTML = menu.map(item => {
+                    const cardColor = item.id % 2 === 0 ? 'bg-violet-100' : 'bg-indigo-100';
+                    let buttonsHTML = '';
+                    if (role === 'pembeli') {
+                        const buttonColor = item.id % 2 === 0 ? 'bg-violet-500 hover:bg-violet-600' : 'bg-indigo-500 hover:bg-indigo-600';
+                        buttonsHTML = `<button class="add-to-cart-btn w-full mt-auto py-2 px-4 rounded-lg font-semibold text-sm text-white transition-all ${buttonColor}" data-id="${item.id}">+ Keranjang</button>`;
+                    } else if (role === 'penjual') {
+                        buttonsHTML = `<div class="flex gap-2 mt-auto"><button class="edit-btn w-full py-2 px-4 rounded-lg font-semibold text-sm text-white bg-blue-500 hover:bg-blue-600" data-id="${item.id}">Edit</button><button class="delete-btn w-full py-2 px-4 rounded-lg font-semibold text-sm text-white bg-red-500 hover:bg-red-600" data-id="${item.id}">Hapus</button></div>`;
+                    }
+                    return `<div class="card rounded-2xl p-4 shadow-md flex flex-col ${cardColor} transition-transform transform hover:-translate-y-1"><img src="${item.img}" alt="${item.name}" class="rounded-lg mb-4 w-full h-40 object-cover"><div class="flex flex-col flex-grow"><h3 class="font-bold text-lg text-gray-800">${item.name}</h3><p class="text-gray-600 mt-1 mb-4 flex-grow">${formatCurrency(item.price)}</p>${buttonsHTML}</div></div>`;
+                }).join('');
+            };
+            
+            const renderCart = () => {
+                const cartItemKeys = Object.keys(cart);
+                emptyCartMessage.classList.toggle('hidden', cartItemKeys.length > 0);
+                cartSummary.classList.toggle('hidden', cartItemKeys.length === 0);
+                
+                if (cartItemKeys.length > 0) {
+                    cartItemsContainer.innerHTML = cartItemKeys.map(itemId => {
+                        const menuItem = menu.find(m => m.id === parseInt(itemId));
+                        if (!menuItem) return '';
+                        return `<div class="flex justify-between items-center mb-4 p-3 rounded-lg bg-gray-100"><div class="flex items-center gap-3"><img src="${menuItem.img}" class="w-12 h-12 object-cover rounded-md" /><div><h4 class="font-semibold text-gray-800">${menuItem.name}</h4><p class="text-sm text-gray-500">${formatCurrency(menuItem.price)}</p></div></div><div class="flex items-center gap-3"><button class="update-quantity-btn w-7 h-7 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center font-bold" data-id="${itemId}" data-action="minus">-</button><span class="font-semibold w-5 text-center">${cart[itemId].quantity}</span><button class="update-quantity-btn w-7 h-7 rounded-full bg-indigo-500 text-white flex items-center justify-center font-bold" data-id="${itemId}" data-action="plus">+</button><button class="remove-item-btn text-gray-400 hover:text-red-500 ml-2" data-id="${itemId}"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.134-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.067-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" /></svg></button></div></div>`;
+                    }).join('');
+                } else {
+                    cartItemsContainer.innerHTML = '';
+                }
+                updateCartSummary();
+            };
+
+            const updateCartSummary = () => {
+                let total = 0, itemCount = 0;
+                for (const itemId in cart) {
+                    const menuItem = menu.find(m => m.id === parseInt(itemId));
+                    if (menuItem) {
+                        total += menuItem.price * cart[itemId].quantity;
+                        itemCount += cart[itemId].quantity;
+                    }
+                }
+                cartTotalElement.textContent = formatCurrency(total);
+                cartCount.textContent = itemCount;
+                cartCount.classList.toggle('scale-0', itemCount === 0);
+                cartCount.classList.toggle('scale-100', itemCount > 0);
+            };
+
+            const openAdminModal = (mode, itemId = null) => {
+                adminForm.reset();
+                const title = document.getElementById('admin-modal-title');
+                if (mode === 'edit') {
+                    const item = menu.find(m => m.id === itemId);
+                    if (!item) return;
+                    title.textContent = 'Edit Menu';
+                    document.getElementById('menu-id').value = item.id;
+                    document.getElementById('menu-name').value = item.name;
+                    document.getElementById('menu-price').value = item.price;
+                    document.getElementById('menu-img').value = item.img;
+                } else {
+                    title.textContent = 'Tambah Menu Baru';
+                    document.getElementById('menu-id').value = '';
+                }
+                showModal(adminModal);
+            };
+
+            // --- EVENT LISTENERS ---
+            document.querySelectorAll('.login-role-btn').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const role = e.target.dataset.role;
+                    document.getElementById('login-role').value = role;
+                    passwordInput.value = '';
+                    userIdInput.value = '';
+                    passwordError.classList.add('hidden');
+                    
+                    const titleElement = document.getElementById('password-modal-title');
+                    userIdInputGroup.classList.add('hidden');
+                    userIdInput.required = false;
+
+                    if (role === 'superAdmin') {
+                        titleElement.textContent = `Masuk sebagai Admin Pengelola`;
+                        // ID input remains hidden for superAdmin as ID is not needed
+                        passwordInput.setAttribute('placeholder', 'Kata Sandi Admin');
+                    } else {
+                        // For 'penjual' and 'pembeli', require User ID
+                        titleElement.textContent = `Masuk sebagai ${role.charAt(0).toUpperCase() + role.slice(1)}`;
+                        userIdInputGroup.classList.remove('hidden');
+                        userIdInput.required = true;
+                        passwordInput.setAttribute('placeholder', 'Kata Sandi');
+                    }
+                    showModal(passwordModal);
+                    // Focus based on role
+                    if (role === 'superAdmin') {
+                        passwordInput.focus();
+                    } else {
+                        userIdInput.focus();
+                    }
+                });
+            });
+
+            passwordForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const role = document.getElementById('login-role').value;
+                const enteredPassword = passwordInput.value;
+                const enteredId = userIdInput.value.toLowerCase().trim();
+                
+                let isAuthenticated = false;
+
+                if (role === 'superAdmin') {
+                    // Fixed password for Super Admin
+                    if (enteredPassword === SUPER_ADMIN_PASSWORD) {
+                        isAuthenticated = true;
+                        login(role, 'SuperAdmin');
+                    }
+                } else {
+                    // Check if the user ID is in the allowed list and matches the selected role
+                    if (allowedUsers[enteredId] === role) {
+                        // For 'penjual' and 'pembeli', we use the simple password '123' for demonstration
+                        if (enteredPassword === '123') { 
+                            isAuthenticated = true;
+                            login(role, enteredId);
+                        }
+                    }
+                }
+
+                if (isAuthenticated) {
+                    hideModal(passwordModal);
+                } else {
+                    passwordError.classList.remove('hidden');
+                    if (role === 'superAdmin') {
+                         passwordInput.focus();
+                    } else {
+                        userIdInput.focus();
+                    }
+                }
+            });
+            document.getElementById('cancel-password-btn').addEventListener('click', () => hideModal(passwordModal));
+
+            document.getElementById('logout-btn').addEventListener('click', logout);
+            document.getElementById('add-menu-btn').addEventListener('click', () => openAdminModal('add'));
+
+            // Super Admin User Management Events
+            addUserForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newId = document.getElementById('new-user-id').value.toLowerCase().trim();
+                const newRole = document.getElementById('new-user-role').value;
+
+                if (allowedUsers[newId]) {
+                    // Custom non-alert message for user
+                    alert('ID Pengguna sudah ada! Gunakan ID lain.');
+                    return;
+                }
+
+                if (newId.length < 3) {
+                    // Custom non-alert message for user
+                    alert('ID Pengguna terlalu pendek. Minimal 3 karakter.');
+                    return;
+                }
+
+                allowedUsers[newId] = newRole;
+                saveAllowedUsers();
+                renderUserList();
+                addUserForm.reset();
+            });
+
+            userListBody.addEventListener('click', (e) => {
+                const deleteBtn = e.target.closest('.delete-user-btn');
+                if (deleteBtn) {
+                    const userIdToDelete = deleteBtn.dataset.id;
+                    deleteUser(userIdToDelete);
+                }
+            });
+            
+            // Penjual/Pembeli Events
+            menuList.addEventListener('click', (e) => {
+                const target = e.target;
+                const id = parseInt(target.closest('[data-id]')?.dataset.id);
+
+                if (target.closest('.add-to-cart-btn')) {
+                    if (currentUser !== 'pembeli') return;
+                    cart[id] = cart[id] ? { quantity: cart[id].quantity + 1 } : { quantity: 1 };
+                    target.textContent = 'Ditambahkan  ✓ ';
+                    setTimeout(() => { target.textContent = '+ Keranjang'; }, 1000);
+                    cartIconWrapper.classList.add('shake');
+                    setTimeout(() => cartIconWrapper.classList.remove('shake'), 500);
+                    updateCartSummary();
+                } else if (target.closest('.edit-btn')) {
+                    if (currentUser !== 'penjual') return;
+                    openAdminModal('edit', id);
+                } else if (target.closest('.delete-btn')) {
+                    if (currentUser !== 'penjual') return;
+                    menu = menu.filter(item => item.id !== id);
+                    saveMenu();
+                    renderMenu('penjual');
+                }
+            });
+            
+            adminForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('menu-id').value;
+                const newMenuData = {
+                    name: document.getElementById('menu-name').value,
+                    price: parseInt(document.getElementById('menu-price').value),
+                    img: document.getElementById('menu-img').value,
+                };
+                if (id) {
+                    const index = menu.findIndex(item => item.id === parseInt(id));
+                    if (index !== -1) menu[index] = { ...menu[index], ...newMenuData };
+                } else {
+                    newMenuData.id = menu.length ? Math.max(...menu.map(item => item.id)) + 1 : 1;
+                    menu.push(newMenuData);
+                }
+                saveMenu();
+                renderMenu('penjual');
+                hideModal(adminModal);
+            });
+            document.getElementById('cancel-admin-form-btn').addEventListener('click', () => hideModal(adminModal));
+
+            cartIconWrapper.addEventListener('click', () => { renderCart(); showModal(cartModal); });
+            closeCartBtn.addEventListener('click', () => hideModal(cartModal));
+            closeModalBtn.addEventListener('click', () => hideModal(paymentModal));
+
+            [cartModal, paymentModal, adminModal, passwordModal, qrisModal].forEach(modal => {
+                modal.addEventListener('click', (e) => { if (e.target === modal) hideModal(modal); });
+            });
+
+             cartItemsContainer.addEventListener('click', (e) => {
+                const updateBtn = e.target.closest('.update-quantity-btn');
+                const removeBtn = e.target.closest('.remove-item-btn');
+                if (updateBtn) {
+                    const id = updateBtn.dataset.id, action = updateBtn.dataset.action;
+                    if (action === 'plus') cart[id].quantity++;
+                    else if (action === 'minus') {
+                        cart[id].quantity--;
+                        if (cart[id].quantity <= 0) delete cart[id];
+                    }
+                }
+                if (removeBtn) delete cart[removeBtn.dataset.id];
+                renderCart();
+            });
+
+            checkoutBtn.addEventListener('click', () => {
+                const checkoutBtnText = document.getElementById('checkout-btn-text');
+                const checkoutSpinner = document.getElementById('checkout-spinner');
+                checkoutBtnText.classList.add('hidden');
+                checkoutSpinner.classList.remove('hidden');
+                checkoutBtn.disabled = true;
+
+                setTimeout(() => {
+                    checkoutBtnText.classList.remove('hidden');
+                    checkoutSpinner.classList.add('hidden');
+                    checkoutBtn.disabled = false;
+                    qrisTotal.textContent = cartTotalElement.textContent;
+                    hideModal(cartModal);
+                    showModal(qrisModal);
+                }, 500);
+            });
+
+            confirmPaymentBtn.addEventListener('click', () => {
+                hideModal(qrisModal);
+                cart = {};
+                renderCart();
+                // Custom non-alert message for user
+                // alert('Pembayaran berhasil! Pesanan diproses.');
+                showModal(paymentModal);
+            });
+
+            cancelQrisBtn.addEventListener('click', () => {
+                hideModal(qrisModal);
+            });
+        });
+    </script>
+</body>
+</html>
